@@ -16,7 +16,7 @@
     ]
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "baseUrl", "value": "https://job-application-portal-n8n4.onrender.com" },
     { "key": "token", "value": "" },
     { "key": "jobId", "value": "" },
     { "key": "applicationId", "value": "" },
