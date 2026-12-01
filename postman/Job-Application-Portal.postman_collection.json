@@ -1,0 +1,417 @@
+{
+  "info": {
+    "_postman_id": "be471880-74df-4d60-a9a7-b19966221a19",
+    "name": "Job Application Portal API",
+    "description": "Complete collection for testing Health, Authentication, Resume Upload/Streaming, Jobs, and Applications. Set baseUrl to http://localhost:8000 for local testing or your Render URL (https://your-service.onrender.com) for production.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "token", "value": "" },
+    { "key": "jobId", "value": "" },
+    { "key": "applicationId", "value": "" },
+    { "key": "email", "value": "applicant@example.com" },
+    { "key": "password", "value": "password123" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Health check returns 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Status is ok', function () { pm.expect(body.status).to.eql('ok'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/health",
+            "description": "Verifies the API server and database startup succeeded."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 (created) or 409 (already exists)', function () {",
+                  "  pm.expect([201, 409]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jordan Applicant\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Creates a new applicant account. Duplicate email returns 409."
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login succeeds', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('JWT token returned', function () { pm.expect(body.token).to.be.a('string').and.not.empty; });",
+                  "if (body.token) pm.collectionVariables.set('token', body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Logs in and saves the returned JWT to the token collection variable."
+          },
+          "response": []
+        },
+        {
+          "name": "Demo Login (Universal Recruiter Account)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Demo login succeeds', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "if (body.token) pm.collectionVariables.set('token', body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo@jobportal.com\",\n  \"password\": \"Demo@1234\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Logs in with the seeded universal recruiter demo account and saves the JWT."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Current User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns authenticated user', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('User has email', function () { pm.expect(body.user.email).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me",
+            "description": "Returns the logged-in user's profile without password."
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Resume (PDF, max 2 MB)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resume upload succeeds', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Resume path or URL returned', function () { pm.expect(body.resume).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "resume",
+                  "type": "file",
+                  "src": [],
+                  "description": "Select a local .pdf file no larger than 2 MB. For negative testing, select a .txt file and expect HTTP 400."
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/auth/upload-resume",
+            "description": "Uploads a PDF resume to local disk (dev) or Cloudinary (production)."
+          },
+          "response": []
+        },
+        {
+          "name": "View Uploaded Resume",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resume streams successfully', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Content-Type is application/pdf', function () {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/resume",
+            "description": "Streams the authenticated user's uploaded PDF resume inline."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Jobs",
+      "item": [
+        {
+          "name": "Get All Jobs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Jobs are returned', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Jobs array is non-empty', function () { pm.expect(body.jobs).to.be.an('array').and.not.empty; });",
+                  "if (body.jobs && body.jobs.length) pm.collectionVariables.set('jobId', body.jobs[0]._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/jobs",
+            "description": "Lists available jobs and stores the first job ID in jobId."
+          },
+          "response": []
+        },
+        {
+          "name": "Get One Job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Job detail returned', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Matches jobId variable', function () {",
+                  "  pm.expect(body.job._id).to.eql(pm.collectionVariables.get('jobId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/jobs/{{jobId}}",
+            "description": "Retrieves details for the job saved in jobId."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Applications",
+      "item": [
+        {
+          "name": "Apply for a Job (with optional Cover Letter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Application submitted (201) or duplicate (409)', function () {",
+                  "  pm.expect([201, 409]).to.include(pm.response.code);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (body.application && body.application._id) {",
+                  "  pm.collectionVariables.set('applicationId', body.application._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "coverLetterText",
+                  "value": "I have experience building MERN applications and REST APIs.",
+                  "type": "text",
+                  "description": "Optional short cover letter note."
+                },
+                {
+                  "key": "coverLetterFile",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true,
+                  "description": "Optional .pdf or .txt cover letter file (max 2 MB)."
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/applications/{{jobId}}",
+            "description": "Submits an application for jobId. Requires a saved resume and Bearer JWT."
+          },
+          "response": []
+        },
+        {
+          "name": "Duplicate Application Check (expect 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Duplicate application blocked with 409', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "none" },
+            "url": "{{baseUrl}}/api/applications/{{jobId}}",
+            "description": "Re-applying to the same jobId returns HTTP 409 Conflict."
+          },
+          "response": []
+        },
+        {
+          "name": "View My Applications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('My applications returned', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Applications array returned', function () { pm.expect(body.applications).to.be.an('array'); });",
+                  "if (body.applications && body.applications.length) {",
+                  "  pm.collectionVariables.set('applicationId', body.applications[0]._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/applications/my-applications",
+            "description": "Returns applications belonging to the authenticated user with populated job details."
+          },
+          "response": []
+        },
+        {
+          "name": "View Application Cover Letter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/cover-letter",
+            "description": "Streams the uploaded cover letter file for applicationId (returns 404 if only text or no file was submitted)."
+          },
+          "response": []
+        },
+        {
+          "name": "Protected Route Without Token (expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unauthorized without token (401)', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/applications/my-applications",
+            "description": "Negative authentication check. Expect HTTP 401."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
