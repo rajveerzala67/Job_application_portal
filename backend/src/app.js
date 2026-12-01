@@ -14,7 +14,7 @@ const app = express();
 
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
   .split(",")
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
   .filter(Boolean);
 
 app.use(
@@ -24,6 +24,15 @@ app.use(
 );
 app.use(express.json());
 app.use("/uploads", express.static(uploadsDir));
+
+app.get("/", (_req, res) => {
+  res.status(200).json({
+    status: "ok",
+    message: "Job Application Portal API is running",
+    health: "/api/health",
+    jobs: "/api/jobs"
+  });
+});
 
 app.get("/api/health", (_req, res) => {
   res.status(200).json({ status: "ok" });
